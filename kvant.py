@@ -199,7 +199,42 @@ def disassemble(cart: Cartridge) -> str:
     Неизвестный байт печатается как  ??      0x40  и разбор идёт дальше со следующего байта.
     """
     # TODO 2.2  Сделайте два прохода: сначала соберите адреса меток, потом печатайте.
-    raise NotImplementedError('Глава 2: disassemble')
+    code = cart.code
+    labels = {cart.entry}
+    forms = {name: form for name, form in OPCODES.values()}
+    pc = 0
+    while pc < len(code):
+        result = decode(code, pc)
+        if result is None:
+            pc += 1
+            continue
+        name, args, next_pc = result
+        for t, arg in zip(forms[name], args):
+            if t == 'a':
+                labels.add(arg)
+        pc = next_pc
+    lines = []
+    pc = 0
+    while pc < len(code):
+        if pc in labels:
+            label = f'L_{pc:04X}:'
+            if pc == cart.entry:
+                label += '    ; точка входа'
+            lines.append(label)
+        result = decode(code, pc)
+        if result is None:
+            lines.append(f'  {pc:04X}  {"??":<8}0x{code[pc]:02X}')
+            pc += 1
+            continue
+        name, args, next_pc = result
+        operands = [f'L_{arg:04X}' if t == 'a' else str(arg)
+            for t, arg in zip(forms[name], args)]
+        line = f'  {pc:04X}  {name:<8}{", ".join(operands)}'
+        if name == 'PRINTS' and args[0] < len(cart.consts):
+            line += f'    ; {cart.consts[args[0]]!r}'
+        lines.append(line.rstrip())
+        pc = next_pc
+    return '\n'.join(lines) + '\n'
 
 
 # ════════════════════════════════════════════════════════════════════════
