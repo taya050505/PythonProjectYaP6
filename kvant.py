@@ -577,6 +577,89 @@ class VM:
     #       b = self.pop_int()          # вершина — второй операнд!
     #       a = self.pop_int()
     #       self.push(wrap32(a + b))
+    def op_pop(self, args):
+        self.pop()
+
+    def op_dup(self, args):
+        a = self.pop()
+        self.push(a)
+        self.push(a)
+
+    def op_swap(self, args):
+        b = self.pop()
+        a = self.pop()
+        self.push(b)
+        self.push(a)
+    def _binary(self, f):
+        b = self.pop_int()
+        a = self.pop_int()
+        self.push(wrap32(f(a, b)))
+    def op_add(self, args):
+        self._binary(lambda a, b: a + b)
+    def op_sub(self, args):
+        self._binary(lambda a, b: a - b)
+    def op_mul(self, args):
+        self._binary(lambda a, b: a * b)
+    def op_div(self, args):
+        self._binary(java_div)
+    def op_mod(self, args):
+        self._binary(java_mod)
+    def op_neg(self, args):
+        self.push(wrap32(-self.pop_int()))
+    def op_eq(self, args):
+        b = self.pop()
+        a = self.pop()
+        if isinstance(a, int) and isinstance(b, int):
+            self.push(int(a == b))
+        else:
+            self.push(int(a is b))
+    def op_lt(self, args):
+        self._binary(lambda a, b: int(a < b))
+    def op_gt(self, args):
+        self._binary(lambda a, b: int(a > b))
+    def op_not(self, args):
+        self.push(int(self.pop_int() == 0))
+    def op_load(self, args):
+        i = args[0]
+        if not 0 <= i < len(self.frame.locals):
+            raise VMError('неверный индекс локальной переменной (0…15)')
+        self.push(self.frame.locals[i])
+    def op_store(self, args):
+        i = args[0]
+        if not 0 <= i < len(self.frame.locals):
+            raise VMError('неверный индекс локальной переменной (0…15)')
+        self.frame.locals[i] = self.pop()
+    def op_gload(self, args):
+        i = args[0]
+        if not 0 <= i < len(self.globals):
+            raise VMError('неверный индекс глобальной переменной')
+        self.push(self.globals[i])
+    def op_gstore(self, args):
+        i = args[0]
+        if not 0 <= i < len(self.globals):
+            raise VMError('неверный индекс глобальной переменной')
+        self.globals[i] = self.pop()
+    def op_jmp(self, args):
+        self.pc = args[0]
+    def op_jz(self, args):
+        v = self.pop()
+        if isinstance(v, int) and v == 0:
+            self.pc = args[0]
+    def op_jnz(self, args):
+        v = self.pop()
+        if not (isinstance(v, int) and v == 0):
+            self.pc = args[0]
+    def op_print(self, args):
+        self.write(str(self.pop_int()))
+    def op_printc(self, args):
+        v = self.pop_int()
+        if not 0 <= v <= 0x10FFFF or 0xD800 <= v <= 0xDFFF:
+            raise VMError('недопустимый код символа Unicode')
+        self.write(chr(v))
+    def op_assert(self, args):
+        v = self.pop()
+        if isinstance(v, int) and v == 0:
+            raise VMError(f'ASSERT {args[0]}: тест не пройден')
 
     # ── ГЛАВА 6: корни ──────────────────────────────────────────────────
     def roots(self):
