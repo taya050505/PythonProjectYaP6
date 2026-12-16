@@ -494,18 +494,25 @@ class VM:
         """Положить значение на стек. Больше STACK_LIMIT — VMError('переполнение
         стека')."""
         # TODO 3.3
-        raise NotImplementedError('Глава 3: VM.push')
+        if len(self.stack) >= STACK_LIMIT:
+            raise VMError('переполнение стека')
+        self.stack.append(v)
 
     def pop(self):
         """Снять значение. Если стек не выше дна текущего кадра — VMError('стек
         пуст')."""
         # TODO 3.3  Дно — self.frame.base
-        raise NotImplementedError('Глава 3: VM.pop')
+        if len(self.stack) <= self.frame.base:
+            raise VMError('стек пуст')
+        return self.stack.pop()
 
     def pop_int(self) -> int:
         """Снять ЧИСЛО. Если там ссылка — VMError('ожидалось число')."""
         # TODO 3.3
-        raise NotImplementedError('Глава 3: VM.pop_int')
+        v = self.pop()
+        if not isinstance(v, int):
+            raise VMError('ожидалось число')
+        return v
 
     def pop_ref(self) -> HeapObject:
         """Снять ССЫЛКУ на живой объект. Число — 'ожидалась ссылка';
@@ -527,7 +534,20 @@ class VM:
            VMError(f'pc={pc:04X} {мнемоника}: {msg}') — чтобы было видно, где упало.
         """
         # TODO 3.4
-        raise NotImplementedError('Глава 3: VM.step')
+        pc = self.pc
+        result = decode(self.code, pc)
+
+        if result is None or result[0] not in self.handlers:
+            raise VMError(f'pc={pc:04X}: неизвестная команда 0x{self.code[pc]:02X}')
+
+        name, args, next_pc = result
+        self.steps += 1
+        self.pc = next_pc
+
+        try:
+            self.handlers[name](args)
+        except VMError as e:
+            raise VMError(f'pc={pc:04X} {name}: {e}') from None
 
     # ── обработчики команд ──────────────────────────────────────────────
     # Каждый получает список операндов args (может быть пустым).
