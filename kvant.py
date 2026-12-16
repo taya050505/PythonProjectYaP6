@@ -247,7 +247,10 @@ def wrap32(x: int) -> int:
     wrap32(2**31) -> -2147483648      wrap32(65536 * 65536) -> 0
     """
     # TODO 3.1  Подсказка: x & 0xFFFFFFFF, а потом разберитесь со знаком.
-    raise NotImplementedError('Глава 3: wrap32')
+    x = x & 0xFFFFFFFF
+    if x >= 0x80000000:
+        x -= 0x100000000
+    return x
 
 
 def java_div(a: int, b: int) -> int:
