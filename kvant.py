@@ -362,7 +362,16 @@ class Heap:
         # TODO 6.3  Перед созданием: если не no_limit и used + (n+1) > capacity —
         #           self.collect(vm); если места всё равно нет — VMError('OUT OF
         #           MEMORY').
-        raise NotImplementedError('Глава 4: Heap.alloc')
+        if not isinstance(n, int) or not 1 <= n <= 4096:
+            raise VMError('неверный размер массива')
+
+        obj = HeapObject(n, fill)
+        self.used += n + 1
+        self.peak = max(self.peak, self.used)
+        self.allocated += 1
+        self.objects.append(obj)
+        self.log.append((vm.steps, self.used, 'alloc'))
+        return obj
 
     def collect(self, vm):
         """Сборка мусора «пометка и очистка» (mark & sweep). Глава 6."""
@@ -518,7 +527,12 @@ class VM:
         """Снять ССЫЛКУ на живой объект. Число — 'ожидалась ссылка';
         освобождённый объект — 'обращение к освобождённому объекту'."""
         # TODO 4.3
-        raise NotImplementedError('Глава 4: VM.pop_ref')
+        v = self.pop()
+        if not isinstance(v, HeapObject):
+            raise VMError('ожидалась ссылка')
+        if not v.alive:
+            raise VMError('обращение к освобождённому объекту')
+        return v
 
     # ── ГЛАВА 3: главный цикл ───────────────────────────────────────────
     def step(self):
@@ -660,6 +674,78 @@ class VM:
         v = self.pop()
         if isinstance(v, int) and v == 0:
             raise VMError(f'ASSERT {args[0]}: тест не пройден')
+    def op_call(self, args):
+        addr, n = args
+
+        if len(self.frames) >= FRAME_LIMIT:
+            raise VMError('переполнение стека кадров')
+
+        if n > NLOCALS:
+            raise VMError('слишком много аргументов')
+
+        values = [self.pop() for _ in range(n)]
+        values.reverse()
+
+        f = Frame(ret=self.pc, base=len(self.stack))
+        f.locals[:n] = values
+
+        self.frames.append(f)
+        self.pc = addr
+
+    def op_ret(self, args):
+        if len(self.frames) == 1:
+            raise VMError('RET из главной программы')
+
+        f = self.frame
+        v = self.pop()
+
+        del self.stack[f.base:]
+        self.frames.pop()
+        self.pc = f.ret
+        self.push(v)
+
+    def op_new(self, args):
+        n = self.pop_int()
+        obj = self.heap.alloc(n, self)
+        self.push(obj)
+
+    def op_getf(self, args):
+        i = self.pop_int()
+        ref = self.pop_ref()
+
+        if not 0 <= i < len(ref.items):
+            raise VMError('индекс вне границ массива')
+
+        self.push(ref.items[i])
+
+    def op_setf(self, args):
+        v = self.pop()
+        i = self.pop_int()
+        ref = self.pop_ref()
+
+        if not 0 <= i < len(ref.items):
+            raise VMError('индекс вне границ массива')
+
+        ref.items[i] = v
+
+    def op_len(self, args):
+        ref = self.pop_ref()
+        self.push(len(ref.items))
+
+    def op_meminfo(self, args):
+        k = args[0]
+
+        if k == 0:
+            self.push(self.heap.gc_count)
+        elif k == 1:
+            self.push(self.heap.used)
+        elif k == 2:
+            self.push(self.heap.peak)
+        elif k == 3:
+            self.push(self.heap.capacity)
+
+
+
 
     # ── ГЛАВА 6: корни ──────────────────────────────────────────────────
     def roots(self):
