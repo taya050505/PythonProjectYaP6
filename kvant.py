@@ -9,13 +9,15 @@
 
     глава 1  — Reader, load()                  -> python kvant.py info DEMO.kv6
     глава 2  — decode(), disassemble()         -> python kvant.py dis  DEMO.kv6
-    глава 3  — wrap32, деление, стек, step()   -> python kvant.py run  DEMO.kv6 --no-limit
+    глава 3  — wrap32, деление, стек, step()   -> python kvant.py run  DEMO.kv6
+    --no-limit
     глава 4  — CALL/RET, куча без сборки, PIX  -> экран вашего картриджа
     глава 5  — скрытые команды X1–X3           -> КОД-1
     глава 6  — сборщик мусора                  -> КОД-2 и послание
     глава 7  — (бонус) ускорение               -> python kvant.py bench BENCH.kv6
 
-Проверка себя:   python test_kvant.py        (или  python test_kvant.py 3  — только глава 3)
+Проверка себя:   python test_kvant.py        (или  python test_kvant.py 3  — только
+глава 3)
 
 Всё, что НЕ помечено TODO, — готовые инструменты: командная строка,
 сохранение PNG, печать статистики. Их можно не трогать (но читать полезно).
@@ -57,13 +59,13 @@ MAGIC = b'KVNT'
 @dataclass
 class Cartridge:
     """Всё, что загрузчик достал из файла."""
-    owner: str                  # номер студенческого владельца
-    kind: int                   # 0 — основной, 1 — бенчмарк, 2 — экзаменационный
-    heap: int                   # ёмкость кучи в слотах
-    nglobals: int               # сколько глобальных переменных G[...]
-    entry: int                  # точка входа — адрес первой команды
-    consts: list = field(default_factory=list)   # пул строк
-    code: bytes = b''           # секция кода
+    owner: str  # номер студенческого владельца
+    kind: int  # 0 — основной, 1 — бенчмарк, 2 — экзаменационный
+    heap: int  # ёмкость кучи в слотах
+    nglobals: int  # сколько глобальных переменных G[...]
+    entry: int  # точка входа — адрес первой команды
+    consts: list = field(default_factory=list)  # пул строк
+    code: bytes = b''  # секция кода
     version: tuple = (1, 0)
 
 
@@ -77,13 +79,14 @@ class Reader:
 
     def __init__(self, data: bytes):
         self.data = data
-        self.pos = 0            # где сейчас курсор
+        self.pos = 0  # где сейчас курсор
 
     def take(self, n: int) -> bytes:
-        """Вернуть следующие n байтов и сдвинуть курсор. Если байтов не хватает — LoadError."""
+        """Вернуть следующие n байтов и сдвинуть курсор. Если байтов не хватает —
+        LoadError."""
         if self.pos + n > len(self.data):
             raise LoadError('Конец файла.')
-        chunk = self.data[self.pos : self.pos + n]
+        chunk = self.data[self.pos: self.pos + n]
         self.pos += n
         return chunk
 
@@ -131,8 +134,10 @@ def load(data: bytes) -> Cartridge:
     if r.pos != len(body):
         raise LoadError('В файле лишние байты после секции кода')
 
-    return Cartridge(owner=owner, kind=kind, heap=heap, nglobals=nglobals,
-                     entry=entry, consts=consts, code=code, version=version)
+    return Cartridge(
+        owner=owner, kind=kind, heap=heap, nglobals=nglobals,
+        entry=entry, consts=consts, code=code, version=version,
+    )
 
 
 # ════════════════════════════════════════════════════════════════════════
@@ -144,19 +149,44 @@ def load(data: bytes) -> Cartridge:
 #               w — u16 (номер строки/теста)  a — u16 адрес перехода
 # Например, CALL имеет форму 'ab': сначала адрес (2 байта), потом n (1 байт).
 OPCODES = {
-    0x00: ('NOP', ''),     0x01: ('PUSH', 'i'),  0x02: ('POP', ''),
-    0x03: ('DUP', ''),     0x04: ('SWAP', ''),
-    0x10: ('ADD', ''),     0x11: ('SUB', ''),    0x12: ('MUL', ''),
-    0x13: ('DIV', ''),     0x14: ('MOD', ''),    0x15: ('NEG', ''),
-    0x18: ('EQ', ''),      0x19: ('LT', ''),     0x1A: ('GT', ''),   0x1B: ('NOT', ''),
-    0x20: ('LOAD', 'b'),   0x21: ('STORE', 'b'), 0x22: ('GLOAD', 'b'), 0x23: ('GSTORE', 'b'),
-    0x28: ('JMP', 'a'),    0x29: ('JZ', 'a'),    0x2A: ('JNZ', 'a'),
-    0x2B: ('CALL', 'ab'),  0x2C: ('RET', ''),    0x2D: ('HALT', ''),
-    0x30: ('NEW', ''),     0x31: ('GETF', ''),   0x32: ('SETF', ''),
-    0x33: ('LEN', ''),     0x34: ('MEMINFO', 'b'),
-    0x38: ('PRINT', ''),   0x39: ('PRINTC', ''), 0x3A: ('PRINTS', 'w'),
-    0x3B: ('PIX', ''),     0x3C: ('ASSERT', 'w'),
-    0x40: ('X1', ''),      0x41: ('X2', ''),     0x42: ('X3', ''),
+    0x00: ('NOP', ''),
+    0x01: ('PUSH', 'i'),
+    0x02: ('POP', ''),
+    0x03: ('DUP', ''),
+    0x04: ('SWAP', ''),
+    0x10: ('ADD', ''),
+    0x11: ('SUB', ''),
+    0x12: ('MUL', ''),
+    0x13: ('DIV', ''),
+    0x14: ('MOD', ''),
+    0x15: ('NEG', ''),
+    0x18: ('EQ', ''),
+    0x19: ('LT', ''),
+    0x1A: ('GT', ''),
+    0x1B: ('NOT', ''),
+    0x20: ('LOAD', 'b'),
+    0x21: ('STORE', 'b'),
+    0x22: ('GLOAD', 'b'),
+    0x23: ('GSTORE', 'b'),
+    0x28: ('JMP', 'a'),
+    0x29: ('JZ', 'a'),
+    0x2A: ('JNZ', 'a'),
+    0x2B: ('CALL', 'ab'),
+    0x2C: ('RET', ''),
+    0x2D: ('HALT', ''),
+    0x30: ('NEW', ''),
+    0x31: ('GETF', ''),
+    0x32: ('SETF', ''),
+    0x33: ('LEN', ''),
+    0x34: ('MEMINFO', 'b'),
+    0x38: ('PRINT', ''),
+    0x39: ('PRINTC', ''),
+    0x3A: ('PRINTS', 'w'),
+    0x3B: ('PIX', ''),
+    0x3C: ('ASSERT', 'w'),
+    0x40: ('X1', ''),
+    0x41: ('X2', ''),
+    0x42: ('X3', ''),
 }
 
 OPERAND_SIZE = {'i': 4, 'b': 1, 'w': 2, 'a': 2}
@@ -196,7 +226,8 @@ def disassemble(cart: Cartridge) -> str:
       006C  PRINTS  0    ; 'ПРИВЕТ, КВАНТ-6!\\n'
 
     Метки L_XXXX — у адресов, на которые ведут переходы/вызовы, и у точки входа.
-    Неизвестный байт печатается как  ??      0x40  и разбор идёт дальше со следующего байта.
+    Неизвестный байт печатается как  ??      0x40  и разбор идёт дальше со следующего
+    байта.
     """
     # TODO 2.2  Сделайте два прохода: сначала соберите адреса меток, потом печатайте.
     code = cart.code
@@ -254,15 +285,21 @@ def wrap32(x: int) -> int:
 
 
 def java_div(a: int, b: int) -> int:
-    """Частное, округлённое К НУЛЮ:  java_div(-7, 2) -> -3   (а -7 // 2 в Python = -4!)."""
+    """Частное, округлённое К НУЛЮ:  java_div(-7, 2) -> -3   (а -7 // 2 в Python =
+    -4!)."""
     # TODO 3.2  b == 0 -> raise VMError('деление на ноль')
-    raise NotImplementedError('Глава 3: java_div')
+    if b == 0:
+        raise VMError('деление на ноль')
+    q = abs(a) // abs(b)
+    if (a < 0) != (b < 0):
+        q = -q
+    return wrap32(q)
 
 
 def java_mod(a: int, b: int) -> int:
     """Остаток со знаком делимого:  a - b * java_div(a, b).   java_mod(-7, 2) -> -1."""
     # TODO 3.2
-    raise NotImplementedError('Глава 3: java_mod')
+    return wrap32(a - b * java_div(a, b))
 
 
 # ════════════════════════════════════════════════════════════════════════
@@ -291,9 +328,9 @@ class HeapObject:
     __slots__ = ('items', 'alive', 'marked')
 
     def __init__(self, n: int, fill=0):
-        self.items = [fill] * n     # элементы: числа или ссылки (HeapObject)
-        self.alive = True           # False — объект освобождён сборщиком
-        self.marked = False         # пометка для сборщика (глава 6)
+        self.items = [fill] * n  # элементы: числа или ссылки (HeapObject)
+        self.alive = True  # False — объект освобождён сборщиком
+        self.marked = False  # пометка для сборщика (глава 6)
 
     def __repr__(self):
         return f'<объект[{len(self.items)}]{"" if self.alive else " освобождён"}>'
@@ -304,14 +341,14 @@ class Heap:
 
     def __init__(self, capacity: int, no_limit: bool = False):
         self.capacity = capacity
-        self.no_limit = no_limit     # True — ёмкость игнорируется, сборки нет
-        self.objects = []            # все созданные и ещё не освобождённые объекты
-        self.used = 0                # занято слотов
-        self.peak = 0                # максимум used за всё время
-        self.gc_count = 0            # сколько раз запускалась сборка
-        self.allocated = 0           # сколько объектов создано всего
-        self.freed = 0               # сколько объектов освобождено всего
-        self.log = []                # история для графика: (номер_команды, used, событие)
+        self.no_limit = no_limit  # True — ёмкость игнорируется, сборки нет
+        self.objects = []  # все созданные и ещё не освобождённые объекты
+        self.used = 0  # занято слотов
+        self.peak = 0  # максимум used за всё время
+        self.gc_count = 0  # сколько раз запускалась сборка
+        self.allocated = 0  # сколько объектов создано всего
+        self.freed = 0  # сколько объектов освобождено всего
+        self.log = []  # история для графика: (номер_команды, used, событие)
 
     def alloc(self, n: int, vm, fill=0) -> HeapObject:
         """Создать объект из n элементов (правила — глава 4, затем глава 6).
@@ -323,7 +360,8 @@ class Heap:
         #           used / peak / allocated, добавить в self.objects,
         #           записать в self.log (vm.steps, self.used, 'alloc').
         # TODO 6.3  Перед созданием: если не no_limit и used + (n+1) > capacity —
-        #           self.collect(vm); если места всё равно нет — VMError('OUT OF MEMORY').
+        #           self.collect(vm); если места всё равно нет — VMError('OUT OF
+        #           MEMORY').
         raise NotImplementedError('Глава 4: Heap.alloc')
 
     def collect(self, vm):
@@ -351,28 +389,30 @@ class Frame:
     __slots__ = ('locals', 'ret', 'base')
 
     def __init__(self, ret: int, base: int):
-        self.locals = [0] * NLOCALS   # L[0] … L[15]
-        self.ret = ret                # адрес возврата
-        self.base = base              # «дно»: высота стека в момент входа
+        self.locals = [0] * NLOCALS  # L[0] … L[15]
+        self.ret = ret  # адрес возврата
+        self.base = base  # «дно»: высота стека в момент входа
 
 
 class VM:
-    def __init__(self, cart: Cartridge, hidden=None, heap_capacity=None,
-                 no_limit=False, echo=False, trace=False):
+    def __init__(
+        self, cart: Cartridge, hidden=None, heap_capacity=None,
+        no_limit=False, echo=False, trace=False,
+    ):
         self.cart = cart
         self.code = cart.code
         self.pc = cart.entry
-        self.stack = []                           # стек операндов
-        self.frames = [Frame(ret=-1, base=0)]     # кадр главной программы
+        self.stack = []  # стек операндов
+        self.frames = [Frame(ret=-1, base=0)]  # кадр главной программы
         self.globals = [0] * cart.nglobals
         cap = cart.heap if heap_capacity is None else heap_capacity
         self.heap = Heap(cap, no_limit)
-        self.screen = [[0] * 32 for _ in range(32)]   # screen[y][x]
-        self.out = []                             # всё, что напечатала программа
+        self.screen = [[0] * 32 for _ in range(32)]  # screen[y][x]
+        self.out = []  # всё, что напечатала программа
         self.steps = 0
         self.halted = False
-        self.echo = echo                          # печатать вывод сразу
-        self.trace = trace                        # печатать каждую команду (отладка)
+        self.echo = echo  # печатать вывод сразу
+        self.trace = trace  # печатать каждую команду (отладка)
         self.hidden = HIDDEN if hidden is None else hidden
         self.handlers = self._build_handlers()
 
@@ -399,6 +439,7 @@ class VM:
     def _not_yet(name):
         def handler(args):
             raise NotImplementedError(f'команда {name} — нет метода op_{name.lower()}')
+
         return handler
 
     def _make_hidden(self, f):
@@ -406,6 +447,7 @@ class VM:
             b = self.pop_int()
             a = self.pop_int()
             self.push(wrap32(f(a, b)))
+
         return handler
 
     def write(self, text: str):
@@ -434,7 +476,8 @@ class VM:
         d = decode(self.code, self.pc)
         what = '??' if d is None else (d[0] + ' ' + ', '.join(map(str, d[1]))).strip()
         top = ', '.join(_short(v) for v in self.stack[-6:])
-        return f'{self.steps:>8}  {self.pc:04X}  {what:<18} стек: [{"…, " if len(self.stack) > 6 else ""}{top}]'
+        return (f'{self.steps:>8}  {self.pc:04X}  {what:<18} стек: ['
+                f'{"…, " if len(self.stack) > 6 else ""}{top}]')
 
     def stats(self) -> str:
         h = self.heap
@@ -448,12 +491,14 @@ class VM:
 
     # ── ГЛАВА 3: стек ───────────────────────────────────────────────────
     def push(self, v):
-        """Положить значение на стек. Больше STACK_LIMIT — VMError('переполнение стека')."""
+        """Положить значение на стек. Больше STACK_LIMIT — VMError('переполнение
+        стека')."""
         # TODO 3.3
         raise NotImplementedError('Глава 3: VM.push')
 
     def pop(self):
-        """Снять значение. Если стек не выше дна текущего кадра — VMError('стек пуст')."""
+        """Снять значение. Если стек не выше дна текущего кадра — VMError('стек
+        пуст')."""
         # TODO 3.3  Дно — self.frame.base
         raise NotImplementedError('Глава 3: VM.pop')
 
@@ -529,8 +574,10 @@ def _short(v):
 #  Готовые инструменты: экран, график, командная строка
 # ════════════════════════════════════════════════════════════════════════
 
-PALETTE = [(0x00, 0x00, 0x00), (0x3b, 0x5b, 0xdb), (0xc2, 0x3b, 0x22), (0x8f, 0x3f, 0xa0),
-           (0x2f, 0x9e, 0x44), (0x23, 0xa6, 0xc9), (0xe8, 0xc5, 0x47), (0xf2, 0xf2, 0xee)]
+PALETTE = [
+    (0x00, 0x00, 0x00), (0x3b, 0x5b, 0xdb), (0xc2, 0x3b, 0x22), (0x8f, 0x3f, 0xa0),
+    (0x2f, 0x9e, 0x44), (0x23, 0xa6, 0xc9), (0xe8, 0xc5, 0x47), (0xf2, 0xf2, 0xee),
+]
 
 
 def save_png(screen, path, scale=10):
@@ -548,24 +595,34 @@ def save_png(screen, path, scale=10):
     def chunk(tag, data):
         c = struct.pack('>I', len(data)) + tag + data
         return c + struct.pack('>I', zlib.crc32(tag + data) & 0xFFFFFFFF)
-    png = (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0))
-           + chunk(b'IDAT', zlib.compress(bytes(raw), 9)) + chunk(b'IEND', b''))
+
+    png = (
+        b'\x89PNG\r\n\x1a\n' + chunk(
+        b'IHDR',
+        struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0),
+    )
+        + chunk(b'IDAT', zlib.compress(bytes(raw), 9)) + chunk(b'IEND', b'')
+    )
     with open(path, 'wb') as f:
         f.write(png)
 
 
 def plot_heap(log, capacity, path):
-    """График занятости кучи (глава 6). По горизонтали — номер команды, по вертикали — used."""
+    """График занятости кучи (глава 6). По горизонтали — номер команды, по вертикали
+    — used."""
     # TODO 6.4  matplotlib: точки из log, линия ёмкости (axhline), моменты сборок.
     print('(график кучи ещё не написан — глава 6)')
 
 
-BENCH_EXPECTED = 'БЕНЧМАРК: КОЛЛАЦ, N = 5000\nЛУЧШЕЕ n = 3711, ДЛИНА = 237\nСУММА ДЛИН = 387940\n'
+BENCH_EXPECTED = (
+    'БЕНЧМАРК: КОЛЛАЦ, N = 5000\nЛУЧШЕЕ n = 3711, ДЛИНА = 237\nСУММА ДЛИН = 387940\n'
+)
 
 
 def calibrate(n=1_500_000):
     """Эталонная нагрузка «как у интерпретатора»: стек, словарь, вызовы методов.
-    Нужна, чтобы сравнивать скорость машин на разных ноутбуках (глава 7). Не меняйте её."""
+    Нужна, чтобы сравнивать скорость машин на разных ноутбуках (глава 7). Не меняйте
+    её."""
     stack = []
     push, pop = stack.append, stack.pop
     table = {0: lambda a, b: a + b, 1: lambda a, b: a ^ b}
@@ -631,7 +688,11 @@ def cmd_run(path, no_limit=False, heap=None, out_dir='out', trace=False):
     save_png(vm.screen, png)
     print(f'Экран сохранён: {png}')
     if vm.heap.log and not no_limit:
-        plot_heap(vm.heap.log, vm.heap.capacity, os.path.join(out_dir, f'heap_{cart.owner}.png'))
+        plot_heap(
+            vm.heap.log,
+            vm.heap.capacity,
+            os.path.join(out_dir, f'heap_{cart.owner}.png'),
+        )
     return vm
 
 
@@ -659,10 +720,21 @@ def cmd_bench(path, profile=False):
     speed = vm.steps / dt
     calib = calibrate()
     index = speed / calib * 1000
-    print(f'\nкоманд: {vm.steps:,}   время: {dt:.2f} с   скорость: {speed:,.0f} команд/с'.replace(',', ' '))
+    print(
+        f'\nкоманд: {vm.steps:,}   время: {dt:.2f} с   скорость: '
+        f'{speed:,.0f} команд/с'.replace(
+            ',',
+            ' ',
+        ),
+    )
     print(f'ответ верный: {"ДА" if ok else "НЕТ — результат не засчитывается"}')
     print(f'КВАНТ-ИНДЕКС: {index:.0f}' if ok else 'КВАНТ-ИНДЕКС: —')
-    print(f'(Python {sys.version.split()[0]}; калибровка {calib:,.0f} оп/с)'.replace(',', ' '))
+    print(
+        f'(Python {sys.version.split()[0]}; калибровка {calib:,.0f} оп/с)'.replace(
+            ',',
+            ' ',
+        ),
+    )
 
 
 def main(argv=None):
@@ -676,13 +748,25 @@ def main(argv=None):
     s.add_argument('-o', '--out')
     s = sub.add_parser('run', help='запустить картридж')
     s.add_argument('file')
-    s.add_argument('--no-limit', action='store_true', help='без ограничения кучи и без сборки')
+    s.add_argument(
+        '--no-limit',
+        action='store_true',
+        help='без ограничения кучи и без сборки',
+    )
     s.add_argument('--heap', type=int, help='заменить ёмкость кучи')
     s.add_argument('--out', default='out', help='папка для PNG')
-    s.add_argument('--trace', action='store_true', help='печатать каждую команду (в stderr)')
+    s.add_argument(
+        '--trace',
+        action='store_true',
+        help='печатать каждую команду (в stderr)',
+    )
     s = sub.add_parser('bench', help='замер скорости (глава 7)')
     s.add_argument('file')
-    s.add_argument('--profile', action='store_true', help='показать, где тратится время')
+    s.add_argument(
+        '--profile',
+        action='store_true',
+        help='показать, где тратится время',
+    )
     a = p.parse_args(argv)
     try:
         if a.cmd == 'info':
@@ -700,8 +784,10 @@ def main(argv=None):
         print(f'Нет такого файла: {e.filename}')
         sys.exit(1)
     except NotImplementedError as e:
-        print(f'\nЭта часть машины ещё не построена: {e}.\n'
-              f'Найдите в kvant.py соответствующий TODO.')
+        print(
+            f'\nЭта часть машины ещё не построена: {e}.\n'
+            f'Найдите в kvant.py соответствующий TODO.',
+        )
         sys.exit(2)
 
 
