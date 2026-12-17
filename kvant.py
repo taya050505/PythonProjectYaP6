@@ -375,6 +375,11 @@ class Heap:
         #           MEMORY').
         if not isinstance(n, int) or not 1 <= n <= 4096:
             raise VMError('неверный размер массива')
+        if not self.no_limit and self.used + (n + 1) > self.capacity:
+            self.collect(vm)
+
+            if self.used + (n + 1) > self.capacity:
+                raise VMError('OUT OF MEMORY')
 
         obj = HeapObject(n, fill)
         self.used += n + 1
