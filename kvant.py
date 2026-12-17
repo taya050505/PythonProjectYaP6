@@ -881,7 +881,29 @@ def plot_heap(log, capacity, path):
     """График занятости кучи (глава 6). По горизонтали — номер команды, по вертикали
     — used."""
     # TODO 6.4  matplotlib: точки из log, линия ёмкости (axhline), моменты сборок.
-    print('(график кучи ещё не написан — глава 6)')
+    import matplotlib.pyplot as plt
+
+    steps = [s for s, used, event in log]
+    values = [used for s, used, event in log]
+
+    plt.figure(figsize=(10, 5))
+    plt.plot(steps, values, label='Занятость кучи')
+    plt.axhline(
+        capacity, color='red', linestyle='--',
+        label='Ёмкость кучи'
+    )
+
+    for s, used, event in log:
+        if event == 'gc_before':
+            plt.axvline(s, color='gray', alpha=0.3)
+
+    plt.xlabel('Номер команды')
+    plt.ylabel('Занято слотов')
+    plt.title('Занятость кучи')
+    plt.legend()
+    plt.grid()
+    plt.savefig(path)
+    plt.close()
 
 
 BENCH_EXPECTED = (
