@@ -392,7 +392,35 @@ class Heap:
         #           3) очистка: непомеченные -> alive = False, вернуть их слоты,
         #              помеченным снять пометку
         #           4) запись в log (vm.steps, used, 'gc_after')
-        raise NotImplementedError('Глава 6: Heap.collect')
+        self.gc_count += 1
+        self.log.append((vm.steps, self.used, 'gc_before'))
+        todo = [v for v in vm.roots() if isinstance(v, HeapObject)]
+
+        while todo:
+            obj = todo.pop()
+
+            if obj.marked:
+                continue
+
+            obj.marked = True
+
+            for v in obj.items:
+                if isinstance(v, HeapObject):
+                    todo.append(v)
+
+        survivors = []
+
+        for obj in self.objects:
+            if obj.marked:
+                obj.marked = False
+                survivors.append(obj)
+            else:
+                obj.alive = False
+                self.used -= len(obj.items) + 1
+                self.freed += 1
+
+        self.objects = survivors
+        self.log.append((vm.steps, self.used, 'gc_after'))
 
 
 # ════════════════════════════════════════════════════════════════════════
@@ -795,7 +823,12 @@ class VM:
         """Все значения, с которых сборщик начинает обход:
         стек операндов, локальные ВСЕХ кадров, глобальные."""
         # TODO 6.1  Удобно сделать генератором:  yield from self.stack  и т. д.
-        raise NotImplementedError('Глава 6: VM.roots')
+        yield from self.stack
+
+        for f in self.frames:
+            yield from f.locals
+
+        yield from self.globals
 
 
 def _short(v):
